@@ -20,10 +20,25 @@
   const result=new ByteArray(n);put.call(result,source);return result;
  }
  function rotate(v,n){return (v>>>n)|(v<<(32-n));}
+ // Memo: digests are reused only after an exact byte-for-byte comparison against
+ // a private copy of the hashed input, so a mutated buffer is always rehashed.
+ const memo=new Map(),MEMO_LIMIT=256;
+ function sameBytes(a,b){
+  const n=a.length;if(n!==b.length)return false;
+  if(!(a.byteOffset&3)&&!(b.byteOffset&3)){const w=n>>>2,a32=new Uint32Array(a.buffer,a.byteOffset,w),b32=new Uint32Array(b.buffer,b.byteOffset,w);for(let i=0;i<w;i++)if(a32[i]!==b32[i])return false;for(let i=w<<2;i<n;i++)if(a[i]!==b[i])return false;return true;}
+  for(let i=0;i<n;i++)if(a[i]!==b[i])return false;return true;
+ }
  function sha256(bytes){
   const source=storage(bytes);if(!source)throw Error('Native byte verifier requires unshared RGBA8 byte storage');
   const n=length.call(source);
   if(n>0x1fffffff)throw Error('Native byte verifier bounded input exceeded');
+  const bucket=memo.get(n);
+  if(bucket)for(const entry of bucket)if(sameBytes(source,entry.bytes))return entry.digest;
+  const digest=sha256Raw(source,n);
+  if(n>=256){const copyBytes=new ByteArray(n);put.call(copyBytes,source);const list=bucket||[];if(!bucket){if(memo.size>=MEMO_LIMIT)memo.clear();memo.set(n,list);}if(list.length>=16)list.shift();list.push({bytes:copyBytes,digest});}
+  return digest;
+ }
+ function sha256Raw(source,n){
   const size=Math.ceil((n+9)/64)*64,padded=new ByteArray(size),view=new DataView(padded.buffer),w=new Int32Array(64);
   put.call(padded,source);padded[n]=128;view.setUint32(size-8,Math.floor(n/0x20000000));view.setUint32(size-4,(n*8)>>>0);
   const h=new Int32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
