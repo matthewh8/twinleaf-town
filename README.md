@@ -1,6 +1,6 @@
 # Twinleaf Town
 
-A browser rebuild of Twinleaf Town from Pokémon Diamond and Pearl, where Fable 5.1 runs the town and orchestrates Codex sessions.
+A browser rebuild of Twinleaf Town from Pokémon Diamond and Pearl, where Opus 5.5 runs the town and orchestrates Codex sessions.
 
 ![A walk through the town: Buneary shows the session list, then a resident refuses a correction](docs/demo.gif)
 
@@ -29,7 +29,7 @@ Hold E to make text print faster.
 
 ## What you can do
 
-- **Check your sessions.** Buneary is Fable 5.1, the orchestrator. Talk to it and choose "Check my sessions", or press X. The lower screen lists the Codex sessions it runs, each with a one-line update.
+- **Check your sessions.** Buneary is Opus 5.5, the orchestrator. Talk to it and choose "Check my sessions", or press X. The lower screen lists the Codex sessions it runs, each with a one-line update.
 - **Meet the sessions.** Pikachu, Psyduck and Pachirisu walk between the houses. Each one is a Codex session and tells you what it is doing.
 - **Correct a resident.** Eight people live in the town and its houses. Each one tells you its current task. Your correction types itself on the lower screen. The resident does not take it well.
 
