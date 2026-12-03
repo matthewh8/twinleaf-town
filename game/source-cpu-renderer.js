@@ -469,6 +469,7 @@
     if(lightState&&batch.colorSource==='normal'){
      var key=preset.index+':'+lightState.group+':'+lightState.index+':'+[0,1,2,4,5,6,8,9,10].map(function(i){return call.matrix[i];}).join(',')+(materialPhase?':'+call.neighborSource.bufferIdentity+':'+materialPhase:'');
      var cached=stagedShades.get(batch)||batch;
+     if(cached.shadingKey!==key&&batch.shadeMemo&&batch.shadeMemo.has(key))cached={shadingKey:key,shaded:batch.shadeMemo.get(key)};
      if(cached.shadingKey!==key){cached={shadingKey:key,shaded:Lighting.shadeVertices(vertices,'normal',materialPhase==='raw_local_rgb'?Lighting.resolveMaterial(batch.material,lightState.record,'embedded'):Lighting.resolveAuditedMaterial(batch.lightingMaterial,lightState.record),lightState.record,call.matrix,{viewFx12:Lighting.sourceViewFx12(preset.index),worldFx12:call.worldFx12,normalMatrixFx12:batch.billboard==='full'?Lighting.identityFx12():undefined})};stagedShades.set(batch,cached);}
      vertices=cached.shaded;stats.litNormalVertices+=batch.count;
     }else if(batch.colorSource==='color')stats.explicitColorVertices+=batch.count;
@@ -501,7 +502,7 @@
    if(nativeStreamedNeighbor)NativeNeighborLoader.verifySubmission(neighborSubmission,neighborGeneration);
    if(admittedExitFrame)admittedExitFrame.validate();
    ctx.putImageData(imageData,0,0);stats.renderMs=(typeof performance!=='undefined'?performance.now():Date.now())-started;
-   stagedShades.forEach(function(cached,batch){batch.shadingKey=cached.shadingKey;batch.shaded=cached.shaded;});
+   stagedShades.forEach(function(cached,batch){batch.shadingKey=cached.shadingKey;batch.shaded=cached.shaded;if(!batch.shadeMemo)batch.shadeMemo=new Map();if(!batch.shadeMemo.has(cached.shadingKey)){if(batch.shadeMemo.size>=32)batch.shadeMemo.delete(batch.shadeMemo.keys().next().value);batch.shadeMemo.set(cached.shadingKey,cached.shaded);}});
    lastStats=stats;return nativeMode?{canvas:canvas,camera:cam,stats:Object.assign({},stats),native:nativeResult}:{canvas:canvas,camera:cam,stats:Object.assign({},stats)};
   }
   function dispose(){if(disposed)return;revokeExitFrame();effectiveCamera=null;disposed=true;atlasCache.clear();textureMap={};resources={};scenes={};}

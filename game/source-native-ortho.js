@@ -44,13 +44,15 @@
   'Original submission order reconstructed from scene plus supplied actor order, not a captured original runtime FIFO. No movement/gait scheduling changes.'
  ]);
  function fail(ok,why){if(!ok)throw new Error('SourceNativeOrtho unsupported: '+why);}
- function safe(x,label){fail(Number.isSafeInteger(x),label+' exceeds exact integer arithmetic');return x;}
- function word(x,label){fail(Number.isSafeInteger(x)&&x>=-2147483648&&x<=2147483647,label+' signed32 storage overflow');return x;}
- function floorShift(x,b){return Math.floor(safe(x,'shift input')/2**b);}
+ // Inlined Number.isSafeInteger: NaN fails x===trunc(x); +-Infinity fails the bounds.
+ function safe(x,label){if(!(x===Math.trunc(x)&&x<=9007199254740991&&x>=-9007199254740991))fail(false,label+' exceeds exact integer arithmetic');return x;}
+ function word(x,label){if(!((x|0)===x||x===0))fail(false,label+' signed32 storage overflow');return x;}
+ const POW2=Array.from({length:64},(_,b)=>2**b);
+ function floorShift(x,b){if(!(x===Math.trunc(x)&&x<=9007199254740991&&x>=-9007199254740991))fail(false,'shift input exceeds exact integer arithmetic');return Math.floor(x/(b<64&&b>=0&&b===(b|0)?POW2[b]:2**b));}
  function div(a,b){fail(Number.isInteger(b)&&b!==0,'division by zero/noninteger');return Math.trunc(safe(a,'division input')/b);}
  function fx(x,label){const n=Math.round(x*4096);fail(Number.isSafeInteger(n)&&n>=-2147483648&&n<=2147483647&&Math.abs(n/4096-x)<1e-9,label+' is not FX12');return n;}
  function matrixMultiply(a,b){a.forEach(x=>word(x,'matrix input'));b.forEach(x=>word(x,'matrix input'));return Array.from({length:16},(_,i)=>{const c=i>>2,r=i&3;let sum=0;for(let k=0;k<4;k++)sum=safe(sum+safe(a[k*4+r]*b[c*4+k],'matrix product'),'matrix sum');return word(floorShift(sum,12),'matrix output');});}
- function transform(m,v){m.forEach(x=>word(x,'vertex matrix input'));v.forEach(x=>word(x,'vertex input'));return [0,1,2,3].map(r=>word(floorShift(v.reduce((s,x,k)=>safe(s+safe(x*m[k*4+r],'vertex product'),'vertex sum'),0),12),'vertex output'));}
+ function transform(m,v){for(let i=0;i<m.length;i++)word(m[i],'vertex matrix input');for(let i=0;i<v.length;i++)word(v[i],'vertex input');const out=[0,0,0,0];for(let r=0;r<4;r++){let s=0;for(let k=0;k<v.length;k++)s=safe(s+safe(v[k]*m[k*4+r],'vertex product'),'vertex sum');out[r]=word(floorShift(s,12),'vertex output');}return out;}
  function view(target,perspective=false){
   fail(Array.isArray(target)&&target.length===3,'target XYZ required');
   const m=perspective?[4096,0,0,0,0,2107,3512,0,0,-3512,2107,0,0,0,0,4096]:[4096,0,0,0,0,2629,3140,0,0,-3140,2629,0,0,0,0,4096];
@@ -222,7 +224,9 @@
   }
   return freezeCaptured({vertices:copy,topology:freezeCaptured({...topology,original_polygons:freezeCaptured(polygons)})});
  }
- function decoderUnmodified(){
+ let decoderBuildMemo=null;
+ function decoderUnmodified(){if(decoderBuildMemo!==null)return decoderBuildMemo;return decoderUnmodifiedCheck();}
+ function decoderUnmodifiedCheck(){
   for(let i=0;i<decoderGlobalNames.length;i++){const k=decoderGlobalNames[i];if(ownDescriptor(globalThis,k)?.value!==decoderGlobals[k])return false;}
   const d=decoderIntrinsics,A=decoderGlobals.Array,M=decoderGlobals.Math,N=decoderGlobals.Number,O=decoderGlobals.Object,P=A.prototype;
   function value(o,k,v){return ownDescriptor(o,k)?.value===v;}
@@ -253,7 +257,7 @@
   const scalar=owned&&decoderEligible(e,topology);
   const raw=topology.boundary_vertices.map((vi,i)=>{
    const k=vi*11,cached=scalar?staticLookup(e.geometryVertices,e.scale,vi):null;let v,shaded,local;if(scalar){const g=e.geometryVertices,c=e.vertices;v=[g[k],g[k+1],g[k+2],g[k+3],g[k+4]];shaded=[c[k+8],c[k+9],c[k+10]];local=cached?[cached.x,cached.y,cached.z]:[Math.round(v[0]*4096/e.scale),Math.round(v[1]*4096/e.scale),Math.round(v[2]*4096/e.scale)];}else{v=Array.from((e.geometryVertices||e.vertices).slice(k,k+11));shaded=Array.from(e.vertices.slice(k,k+11));local=v.slice(0,3).map(x=>Math.round(x*4096/e.scale));}
-   if(scalar){if(!cached&&!local.every((x,i)=>Math.abs(x*e.scale/4096-v[i])<5.1e-7))fail(false,'mesh position not recoverable as source FX12: '+e.key+' vertex '+vi+' scale '+e.scale+' position '+v.slice(0,3));}else{fail(local.every((x,i)=>Math.abs(x*e.scale/4096-v[i])<5.1e-7),'mesh position not recoverable as source FX12: '+e.key+' vertex '+vi+' scale '+e.scale+' position '+v.slice(0,3));}
+   if(scalar){if(!cached&&!local.every((x,i)=>Math.abs(x*e.scale/4096-v[i])<5.1e-7))fail(false,'mesh position not recoverable as source FX12: '+e.key+' vertex '+vi+' scale '+e.scale+' position '+v.slice(0,3));}else{if(!local.every((x,i)=>Math.abs(x*e.scale/4096-v[i])<5.1e-7))fail(false,'mesh position not recoverable as source FX12: '+e.key+' vertex '+vi+' scale '+e.scale+' position '+v.slice(0,3));}
    const uv=cached?[cached.u,cached.v]:v.slice(3,5).map(x=>Math.round(x*16));if(!cached)fail(uv.every((x,i)=>Math.abs(x/16-v[3+i])<5.1e-7&&x>=-32768&&x<=32767),'source UV not signed FX4');if(scalar&&!cached)staticRemember(e.geometryVertices,e.scale,vi,local,uv);
    const rgb=scalar?[Math.round(shaded[0]*31),Math.round(shaded[1]*31),Math.round(shaded[2]*31)]:shaded.slice(8,11).map(x=>Math.round(x*31));fail(rgb.every((x,i)=>x>=0&&x<=31&&Math.abs(x/31-shaded[(scalar?0:8)+i])<5.1e-7),'source RGB5');
    return {clip:transform(matrix,local.concat(4096)),uv,colorRaw:rgb.map(x=>x*4096+4095),sourceIndex:topology.source_vertices[i],clipped:false};
@@ -358,12 +362,13 @@
   }return {rgb,alpha};
  }
  // Per-raster scratch only: never escapes, caches pixels or crosses invocations.
+ const ALPHA5=Array.from({length:256},(_,a)=>Math.round(a*31/255));
  function sampleInto(p,uv,color9,out){const m=p.entry.material,t=p.entry.texture,rgb=out.rgb;
   rgb[0]=floorShift(color9[0],3);rgb[1]=floorShift(color9[1],3);rgb[2]=floorShift(color9[2],3);let alpha=m.alpha_5bit;
   if(t){const f=p.entry.frame,x=address(uv[0],f?32:t.width,m.repeat_s,m.flip_s)+(f?f.x:0),y=address(uv[1],f?32:t.height,m.repeat_t,m.flip_t)+(f?f.y:0),i=(y*t.width+x)*4;
    let n=t.data[i]>>>3;n=n?2*n+1:0;rgb[0]=((n+1)*(rgb[0]+1)-1)>>>6;
    n=t.data[i+1]>>>3;n=n?2*n+1:0;rgb[1]=((n+1)*(rgb[1]+1)-1)>>>6;
-   n=t.data[i+2]>>>3;n=n?2*n+1:0;rgb[2]=((n+1)*(rgb[2]+1)-1)>>>6;alpha=((Math.round(t.data[i+3]*31/255)+1)*(alpha+1)-1)>>>5;
+   n=t.data[i+2]>>>3;n=n?2*n+1:0;rgb[2]=((n+1)*(rgb[2]+1)-1)>>>6;alpha=((ALPHA5[t.data[i+3]]+1)*(alpha+1)-1)>>>5;
   }out.alpha=alpha;return out;
  }
  function validateState(state){
@@ -391,6 +396,8 @@
  }
 
  function build(target,entries,state,actorMode=false,perspective=false,doorMode=false,context,exitFrame,exitExpected){validateState(state);if(exitFrame||exitExpected)exitFrameContext(exitFrame,exitExpected);cameraContext(target,perspective,context);if(context!==undefined)fail(actorMode===true&&doorMode===true,'camera context requires explicit door/actor mode');const polys=[],ram={polygons:0,vertices:0};let order=0;
+  // Intrinsics are checked once per build: no caller code runs between polygons.
+  decoderBuildMemo=decoderUnmodifiedCheck();try{
   for(const e of entries.slice().sort((a,b)=>a.originalOrder-b.originalOrder)){
    fail(e.topology&&Array.isArray(e.topology.original_polygons),'original polygon topology missing');
    fail(!e.actor||actorMode,'actor requires separate actor diagnostic');
@@ -405,6 +412,7 @@
    });
   }
   fail(polys.length<=2048,'polygon RAM limit');fail(polys.reduce((n,p)=>n+p.allocatedVertices,0)<=6144,'vertex RAM limit');return polys.sort((a,b)=>a.sortkey-b.sortkey||a.order-b.order);
+  }finally{decoderBuildMemo=null;}
  }
  function render(target,entries,edgeState,state,stats={},actorMode=false,perspective=false,doorMode=false,context,exitFrame,exitExpected){
   validateState(state);fail(edgeState&&edgeState.antiAlias&&edgeState.alphaBlend,'AA and alpha blending must be enabled');fail(!edgeState.clear.fog,'clear fog');
