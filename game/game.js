@@ -79,7 +79,7 @@ function reset() {
   nativePlayerHeight=null;nativeHeightProfile=Object.freeze({heightDispatch:0,ignoreHeights:false,dynamicRegistryActive:false});
   const nextState=freshState(),nextField=window.SourceNativeFieldLifecycle?window.SourceNativeFieldLifecycle.create({header:411,tile:[nextState.player.x,nextState.player.y],generation:fieldGeneration+1,profile:'ordinary-no-poketch'}):null;if(nextField){if(nativeFieldLifecycle)nativeFieldLifecycle.invalidate();nativeFieldLifecycle=nextField;fieldGeneration++;fieldView=null;lastNativeFrame=null;areaTextureHashes=Object.create(null);}worldAnimation.reset(411);originalMotion=O.createMotion({seed:0});logicAccumulator=0;resetPresentationPending=true;resetElapsedCaptured=!nativeRenderer;state=nextState;sceneSnapshot=null;cameraFrame=0;if(nativeRenderer)nativeRenderer.resetCamera(411,worldPosition(state.player));keys.clear();closeDialog();updateUI();
   $('location-name').textContent='Twinleaf Town'; $('location-note').textContent='A place to begin';
-  $('scene-tag').innerHTML='TWINLEAF TOWN <span>Fable 5.1 · 5 Codex sessions · 8 residents</span>';
+  $('scene-tag').innerHTML='TWINLEAF TOWN <span>Opus 5.5 · 5 Codex sessions · 8 residents</span>';
   if((rebindStartup||rebindRetained)&&rendererInitOwner===startupOwner&&rendererInitGeneration===startupOwner.generation){startupOwner.state=state;startupOwner.fieldGeneration=fieldGeneration;}
   showToast('A fresh morning. Walk up to a door or a neighbor and press E.');
 }
@@ -737,7 +737,7 @@ function restoreDefaultProfile(saved){
  ({state,nativeRenderer,nativeFieldLifecycle,fieldGeneration,fieldView,lastNativeFrame,areaTextureHashes,nativePlayerHeight,nativeHeightProfile,worldAnimation,originalMotion,mapNamePopup,lightingPreview,sceneSnapshot,cameraFrame,logicAccumulator,resetPresentationPending,resetElapsedCaptured,menuOpen,toastUntil}=saved);
  nativeRenderReady=true;nativeRecoveryNeedsDraw=false;rendererError=null;suspendedNativeRenderer=null;
  $('location-name').textContent=saved.locationName;$('location-note').textContent=saved.locationNote;
- $('scene-tag').innerHTML='TWINLEAF TOWN <span>Fable 5.1 · 5 Codex sessions · 8 residents</span>';
+ $('scene-tag').innerHTML='TWINLEAF TOWN <span>Opus 5.5 · 5 Codex sessions · 8 residents</span>';
  $('notebook-panel').hidden=!menuOpen;$('menu-button').setAttribute('aria-expanded',String(menuOpen));$('lighting-time').value=lightingPreview.snapshot().value;
  keys.clear();sourceBoardEdges.reset();dialogHeldKeys.clear();updateUI();
 }
@@ -1571,7 +1571,7 @@ function refreshOpenTaskDialog(){
 }
 function startTask(id){
  if(openingProfile||profileSwitchPending)return false;
- if(state.tasks.some(t=>t.id===id))return;state.tasks.push({id,start:Date.now(),status:'queued'});state.dialog=null;closeDialog();updateUI();showToast(W.getHouse(id).resident+' started a Fable 5.1 session.');
+ if(state.tasks.some(t=>t.id===id))return;state.tasks.push({id,start:Date.now(),status:'queued'});state.dialog=null;closeDialog();updateUI();showToast(W.getHouse(id).resident+' started a Opus 5.5 session.');
 }
 function showResult(id){if(openingProfile||profileSwitchPending)return false;const h=W.getHouse(id);state.dialog={type:'result',id};openDialog(h.task,'FABLE 5.1 REPORT · '+h.resident.toUpperCase(),h.result,h.resident[0],h.color);$('dialog-text').style.whiteSpace='pre-line';focusDialogChoice(action('Back to exploring',()=>{$('dialog-text').style.whiteSpace='normal';closeDialog();}));}
 function createResidentCard(h){
@@ -1650,7 +1650,7 @@ function openingTownPlayerFirstVisit(boardInputBlocked,homeOwned){
 
 function update(dt){
  if((!nativeRenderer&&!openingProfile?.optionsSession)||profileSwitchPending||openingProfile?.faulted||openingProfile?.recovering)return;openingProfile?.tvRuntime?.preflight();cameraFrame++;state.clock+=dt;
- let changed=false;for(const task of state.tasks){const status=W.taskState(task.start,Date.now());if(status!==task.status){task.status=status;changed=true;if(status==='ready')showToast(W.getHouse(task.id).resident+' finished. Fable 5.1 verified it.');}}if(changed){updateUI();refreshOpenTaskDialog();}
+ let changed=false;for(const task of state.tasks){const status=W.taskState(task.start,Date.now());if(status!==task.status){task.status=status;changed=true;if(status==='ready')showToast(W.getHouse(task.id).resident+' finished. Opus 5.5 verified it.');}}if(changed){updateUI();refreshOpenTaskDialog();}
  if(state.clock>toastUntil)$('toast').hidden=true;
  // Field input and field-task callbacks precede model animation and scene draw.
  const tvOverlay=openingProfile?.tvRuntime?.isOverlay();
