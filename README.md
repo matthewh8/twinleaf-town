@@ -27,6 +27,16 @@ When the page is served by `serve.py`, an **Agents** panel below the game starts
 
 The server only listens on 127.0.0.1. To use it from another device, install Tailscale on both devices, sign in to the same account, and on the server run `tailscale serve --bg 8000`. Then open `https://<pc-name>.<tailnet>.ts.net/` from anywhere. Do not expose it to the public internet: anyone who can open the page can start agents on your computer.
 
+### Install as an app
+
+Open the Tailscale `https://…ts.net/` link (installing needs HTTPS, which Tailscale provides):
+
+- **Windows / Mac (Chrome or Edge):** click the install icon in the address bar, or use the menu and choose *Install Twinleaf Town*. It then opens in its own window and shows up in Start or the Dock.
+- **iPhone (Safari):** tap Share, then *Add to Home Screen*.
+- **Android (Chrome):** use the menu and choose *Install app*.
+
+The app always loads the live town from your PC. It doesn't keep a copy, so it needs Tailscale connected and the PC running `serve.py`. Otherwise it shows an offline page.
+
 ## Controls
 
 | Key | Action |
