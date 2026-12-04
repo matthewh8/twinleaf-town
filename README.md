@@ -1,6 +1,6 @@
 # Twinleaf Town
 
-A browser rebuild of Twinleaf Town from Pokémon Diamond and Pearl, where Opus 5.5 runs the town and orchestrates Codex sessions.
+A browser rebuild of Twinleaf Town from Pokémon Diamond and Pearl, where Opus 5.5 runs the town and orchestrates Claude sessions.
 
 ![A walk through the town: Buneary shows the session list, then a resident refuses a correction](docs/demo.gif)
 
@@ -14,6 +14,18 @@ A browser rebuild of Twinleaf Town from Pokémon Diamond and Pearl, where Opus 5
 There is no build step and no dependency.
 
 To serve it over HTTP instead, run `python3 serve.py` and open the address it prints. Do not use `python3 -m http.server`: the page asks for more than 100 scripts at once, that server drops some, and startup stops with "Startup blocked".
+
+## Live agents
+
+When the page is served by `serve.py`, an **Agents** panel below the game starts real Claude Code sessions. Each session becomes a resident on the lower screen (X menu).
+
+- Pick a project (any git repo in `~/code`), describe the task, and press **Start agent**. The server runs `claude -p --model claude-opus-5-5` in that folder, using whatever account `claude` is logged into, so a Pro or Max subscription is used.
+- **Reply** continues the same Claude conversation. **Stop** kills it. **Show result** shows the final answer.
+- Sessions and logs are kept in `~/.twinleaf/`.
+- Agents may read and edit files in their project (`acceptEdits`). Shell commands are refused because headless sessions cannot approve them. Set `TWINLEAF_PERMISSION_MODE=auto` to allow more.
+- Other settings: `TWINLEAF_CODE_DIR`, `TWINLEAF_MODEL`, `TWINLEAF_MODEL_LABEL`, `TWINLEAF_MAX_RUNNING` (default 5).
+
+The server only listens on 127.0.0.1. To use it from another device, install Tailscale on both devices, sign in to the same account, and on the server run `tailscale serve --bg 8000`. Then open `https://<pc-name>.<tailnet>.ts.net/` from anywhere. Do not expose it to the public internet: anyone who can open the page can start agents on your computer.
 
 ## Controls
 
@@ -29,8 +41,8 @@ Hold E to make text print faster.
 
 ## What you can do
 
-- **Check your sessions.** Buneary is Opus 5.5, the orchestrator. Talk to it and choose "Check my sessions", or press X. The lower screen lists the Codex sessions it runs, each with a one-line update.
-- **Meet the sessions.** Pikachu, Psyduck and Pachirisu walk between the houses. Each one is a Codex session and tells you what it is doing.
+- **Check your sessions.** Buneary is Opus 5.5, the orchestrator. Talk to it and choose "Check my sessions", or press X. The lower screen lists the Claude sessions it runs, each with a one-line update.
+- **Meet the sessions.** Pikachu, Psyduck and Pachirisu walk between the houses. Each one is a Claude session and tells you what it is doing.
 - **Correct a resident.** Eight people live in the town and its houses. Each one tells you its current task. Your correction types itself on the lower screen. The resident does not take it well.
 
 Every line is hardcoded. The game calls no model and sends nothing out of the browser.
