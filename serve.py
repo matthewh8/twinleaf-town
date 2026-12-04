@@ -220,6 +220,8 @@ class Server(ThreadingHTTPServer):
 
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.webmanifest': 'application/manifest+json',
+                      '.js': 'text/javascript', '.ico': 'image/x-icon'}
 
     def log_message(self, *args):
         pass
@@ -232,7 +234,7 @@ class Handler(SimpleHTTPRequestHandler):
             pass
 
     def end_headers(self):
-        if self.path.startswith('/api/') or self.path.split('?')[0] in ('/', '/index.html', '/live-agents.js'):
+        if self.path.startswith('/api/') or self.path.split('?')[0] in ('/', '/index.html', '/live-agents.js', '/sw.js', '/manifest.webmanifest'):
             self.send_header('Cache-Control', 'no-store')
         super().end_headers()
 
